@@ -822,7 +822,19 @@ function paxSlots() {
   return { u, fl, seatH: (fl - seatTop) / u, seats, bench, stands, W: visR };
 }
 
-function paxNew(kind, r) { return { id: ++paxId, L: paxLook(kind, r), x: 0, tx: 0, mode: 'sit', slot: -1, state: 'in', t: 0, dir: 1, bt: 1 + hash(paxId, 77) * 4 }; }
+// 見た目の名札（座ったときのしぐさ・乱数の種は見た目に出ないので除く）。同じ名札の人は、同時に車内に入れない
+function paxSig(L) { const o = { ...L }; delete o.seed; delete o.sitAct; return JSON.stringify(o); }
+function paxNew(kind, r, also = []) { // also: いっしょに乗る人（まだ PAX に入っていない）
+  const used = new Set([...PAX.filter((p) => p.state !== 'gone'), ...also].map((p) => p.sig || (p.sig = paxSig(p.L))));
+  let L = null, sig = '';
+  for (let t = 0; t < 40; t++) { // 同じ見た目の人がいたら、種を変えて選びなおす
+    L = paxLook(kind, r + t * 0.0137);
+    sig = paxSig(L);
+    if (!used.has(sig)) break;
+  }
+  if (used.has(sig)) return null; // どうしても重なるとき（ほとんどない）は、その人は乗せない
+  return { id: ++paxId, L, sig, x: 0, tx: 0, mode: 'sit', slot: -1, state: 'in', t: 0, dir: 1, bt: 1 + hash(paxId, 77) * 4 };
+}
 
 function paxFree(sl, mode) {
   const used = new Set(PAX.filter((p) => p.mode === mode && p.state !== 'out' && p.state !== 'rise').map((p) => p.slot));
@@ -874,8 +886,11 @@ function paxBoard(sl, n, seed) {
       start = free[Math.floor(hash(seed, i + 9) * free.length)];
       if (group.length === 2) { const pair = free.find((f) => free.includes(f + 1)); if (pair === undefined) continue; start = pair; }
     }
+    const ps = [];
+    for (let j = 0; j < group.length; j++) { const q = paxNew(group[j], r + j * 0.31, ps); if (!q) break; ps.push(q); }
+    if (ps.length < group.length) continue;
     group.forEach((kd, j) => {
-      const p = paxNew(kd, r + j * 0.31);
+      const p = ps[j];
       p.mode = mode; p.slot = start + j;
       p.tx = slotX(sl, p);
       // 画面の左右どちらかの外から歩いてくる（行き先に近いほうから来ることが多い）

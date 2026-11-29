@@ -1,7 +1,7 @@
 // 車窓ニンジャ — 動きの計算（画面にもサーバーにも依存しない部分）
 // ブラウザでは game.js より先に読みこむ。ランキングのサーバーも同じこのファイルで、押した記録から点数を計算しなおす。
 'use strict';
-const CORE_VER = '20261120a'; // 動きが変わったら上げる（サーバーはこの版のファイルを取りに来て、くらべる）
+const CORE_VER = '20261129a'; // 動きが変わったら上げる（サーバーはこの版のファイルを取りに来て、くらべる）
 const DT = 1 / 240;          // 1 回の計算で進める時間（いつも同じ刻み。押した時刻は刻みの番号で記録する）
 
 // ---- 調整用の値（単位は m と 秒） ----
@@ -45,6 +45,8 @@ function preparePhys(sc, places) {
   sc.prof = Float32Array.from(sc.prof, (v) => v / 10);
   sc.prof2 = Float32Array.from(sc.prof2, (v) => v / 10);
   sectionProfiles(sc);
+  // 後ろの列の建物も、手前の列より屋根が高いところは、手前の列と同じ「ぶつかる・乗れる」建物にする（濃く描く建物は、どれも同じさわり方）
+  for (let k = 0; k < sc.prof.length; k++) if (sc.pb2[k] >= 0 && sc.prof2[k] > sc.prof[k] + 0.01) { sc.prof[k] = sc.prof2[k]; sc.pb[k] = sc.pb2[k]; }
   // 終点の手前（最後の屋根から終点まで）は、最後の屋根の高さのまま走れるようにする（駅のホームの屋根）
   let last = sc.prof.length - 1;
   while (last > 0 && sc.prof[last] === 0) last--;
