@@ -241,6 +241,8 @@ function shade(hex, f, mix, mixCol) {
 function prepare(sc) {
   // 忍者が走る建物（乗れる屋根の列）
   const onRow = new Set(sc.solid); // 濃く描くのは手前の列（建物ごとに決めてある）だけ。後ろの建物は背景と同じ薄さ
+  // 後ろの列でも、手前の列より屋根が高くて上から乗れるところ（2 層目）のある建物は、乗れる建物として濃く描く（薄い建物には立てない）
+  for (let k = 0; k < sc.prof.length; k++) if (sc.pb2[k] >= 0 && sc.prof2[k] > sc.prof[k] + 0.01) onRow.add(sc.near[sc.pb2[k]].i);
   for (const b of sc.near) {
     b.row = onRow.has(b.i);
     b.style = styleOf(b);
