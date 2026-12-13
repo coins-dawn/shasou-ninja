@@ -554,6 +554,7 @@ function resize() {
   const hud = hudEl;
   if (mp && portrait) {
     mp.classList.remove('off');
+    const m2p = document.getElementById('map2d'); if (m2p) m2p.classList.remove('show');
     if (hud) Object.assign(hud.style, { left: '0px', top: '0px', width: `${W}px`, maxWidth: '' });
     const top = hudH + sh;
     Object.assign(mp.style, { left: '0px', top: `${top}px`, width: `${W}px`, height: `${Math.max(80, H - top)}px` });
@@ -577,6 +578,14 @@ function resize() {
       top += hud.offsetHeight + gap;
     }
     const r = { x: col.x, y: top, w: col.w, h: Math.max(80, col.y + col.h - top) };
+    // PC: 地図の欄を上下に分け、上は 2D の路線図（電車がいまどこか）、下はこれまでの 3D の地図
+    const m2 = document.getElementById('map2d');
+    if (pc && m2) {
+      const h2 = Math.round((r.h - gap) * 0.45);
+      Object.assign(m2.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${h2}px` });
+      m2.classList.toggle('show', !mapOff);
+      r.y += h2 + gap; r.h -= h2 + gap;
+    } else if (m2) m2.classList.remove('show');
     Object.assign(mp.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
     mp.classList.toggle('off', mapOff);
     window.dispatchEvent(new Event('insetresize'));

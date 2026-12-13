@@ -147,6 +147,15 @@
   #main.mapoff #mapBtn { background:#4a4360; color:#fff; }
   #mapBtn svg { width:16px; height:16px; fill:currentColor; }
   #map.off { display:none; }
+  /* 2D の路線図（PC の右の欄の上半分）: 電車がいまどこを走っているか */
+  #map2d { position:absolute; display:none; background:#eef0ec; border:4px solid #2a2a30; border-radius:6px; overflow:hidden; box-sizing:border-box;
+    pointer-events:none; box-shadow:4px 5px 0 rgba(20,18,30,.35); }
+  #map2d.show { display:block; }
+  #map2d .maplibregl-ctrl-attrib, #map2d .maplibregl-ctrl-attrib a, #map2d .maplibregl-ctrl-attrib-button { pointer-events:auto; }
+  .st2d { font:11px "DotGothic16",sans-serif; color:#1e1b38; background:rgba(255,255,255,.85); padding:0 3px; white-space:nowrap; line-height:1.3; }
+  .train2d { width:26px; height:26px; border-radius:50%; background:#d6467f; color:#fff; display:flex; align-items:center; justify-content:center;
+    border:2px solid #fff; box-shadow:0 0 0 2px #2a2a30, 2px 3px 0 rgba(20,18,30,.3); z-index:3; }
+  .train2d svg { width:17px; height:17px; }
   #main.auto #autoBtn { background:#5fd38a; color:#14301f; }
   #main.paused #pauseBtn { background:var(--accent); color:#211d2c; }
   /* PC: きょり・スコア・時速・駅は左上（題名の右）、オート実行・ストップは右上（地図の上） */
@@ -230,6 +239,7 @@
       <div class="stat"><small>駅</small><b><span id="hSt">0</span><span class="unit">駅</span></b></div>
       <div class="btns" id="hudBtns"><button id="mapBtn"><!-- Iconify mdi:map-outline（Apache-2.0） --><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20.5 3l-.16.03L15 5.1L9 3L3.36 4.9c-.21.07-.36.25-.36.48V20.5a.5.5 0 0 0 .5.5l.16-.03L9 18.9l6 2.1l5.64-1.9c.21-.07.36-.25.36-.48V3.5a.5.5 0 0 0-.5-.5M10 5.47l4 1.4v11.66l-4-1.4zm-5 .99l3-1.01v11.7l-3 1.16zm14 11.08l-3 1.01V6.86l3-1.16z"/></svg><span id="mapLabel">地図 ON</span></button><button id="autoBtn"><span id="autoLabel">オート実行</span></button><button id="pauseBtn"><span class="bars"></span><span>ストップ</span></button></div>
     </div>
+    <div id="map2d"></div>
     <div id="map"><div class="legend"><span><i style="background:#ffd23f"></i>乗れる屋根</span><span><i style="background:#ff8a1f"></i>いまいる屋根</span></div></div>
   </div>
 </div>
@@ -278,9 +288,10 @@
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="core.js?v=20261213g"></script>
-<script src="game.js?v=20261213g"></script>
-<script src="map3d.js?v=20261213g"></script>
-<script src="pax.js?v=20261213g"></script>
+<script src="core.js?v=20261213h"></script>
+<script src="game.js?v=20261213h"></script>
+<script src="map3d.js?v=20261213h"></script>
+<script src="map2d.js?v=20261213h"></script>
+<script src="pax.js?v=20261213h"></script>
 </body>
 </html>
