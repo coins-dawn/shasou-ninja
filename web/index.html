@@ -140,8 +140,13 @@
   #hud #hPts { color:var(--accent); }
   #hud .unit { font-size:12px; color:var(--muted); margin-left:2px; }
   #hud .btns { display:flex; gap:6px; flex:0 0 auto; margin-left:auto; }
-  #pauseBtn, #autoBtn { pointer-events:auto; display:flex; visibility:hidden; align-items:center; gap:6px; font-size:12px; padding:6px 8px; background:#4a4360; color:#fff; flex:0 0 auto; white-space:nowrap; }
-  #main.playing #pauseBtn, #main.playing #autoBtn { visibility:visible; }
+  #pauseBtn, #autoBtn, #mapBtn { pointer-events:auto; display:flex; align-items:center; gap:6px; font-size:12px; padding:6px 8px; background:#4a4360; color:#fff; flex:0 0 auto; white-space:nowrap; }
+  #pauseBtn:disabled { opacity:.4; cursor:default; } /* ストップは出発してから */
+  #mapBtn { display:none; background:#5fa8d3; color:#10283a; }
+  #hudBtns.pc #mapBtn { display:flex; } /* 地図の ON/OFF は PC だけ */
+  #main.mapoff #mapBtn { background:#4a4360; color:#fff; }
+  #mapBtn svg { width:16px; height:16px; fill:currentColor; }
+  #map.off { display:none; }
   #main.auto #autoBtn { background:#5fd38a; color:#14301f; }
   #main.paused #pauseBtn { background:var(--accent); color:#211d2c; }
   /* PC: きょり・スコア・時速・駅は左上（題名の右）、オート実行・ストップは右上（地図の上） */
@@ -223,7 +228,7 @@
       <div class="stat"><small>スコア</small><b><span id="hPts">0</span><span class="unit">点</span></b></div>
       <div class="stat"><small>時速</small><b><span id="hKmh">0</span><span class="unit">km</span></b></div>
       <div class="stat"><small>駅</small><b><span id="hSt">0</span><span class="unit">駅</span></b></div>
-      <div class="btns" id="hudBtns"><button id="autoBtn"><span id="autoLabel">オート実行</span></button><button id="pauseBtn"><span class="bars"></span><span>ストップ</span></button></div>
+      <div class="btns" id="hudBtns"><button id="mapBtn"><!-- Iconify mdi:map-outline（Apache-2.0） --><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20.5 3l-.16.03L15 5.1L9 3L3.36 4.9c-.21.07-.36.25-.36.48V20.5a.5.5 0 0 0 .5.5l.16-.03L9 18.9l6 2.1l5.64-1.9c.21-.07.36-.25.36-.48V3.5a.5.5 0 0 0-.5-.5M10 5.47l4 1.4v11.66l-4-1.4zm-5 .99l3-1.01v11.7l-3 1.16zm14 11.08l-3 1.01V6.86l3-1.16z"/></svg><span id="mapLabel">地図 ON</span></button><button id="autoBtn"><span id="autoLabel">オート実行</span></button><button id="pauseBtn"><span class="bars"></span><span>ストップ</span></button></div>
     </div>
     <div id="map"><div class="legend"><span><i style="background:#ffd23f"></i>乗れる屋根</span><span><i style="background:#ff8a1f"></i>いまいる屋根</span></div></div>
   </div>
@@ -273,9 +278,9 @@
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="core.js?v=20261213a"></script>
-<script src="game.js?v=20261213a"></script>
-<script src="map3d.js?v=20261213a"></script>
-<script src="pax.js?v=20261213a"></script>
+<script src="core.js?v=20261213b"></script>
+<script src="game.js?v=20261213b"></script>
+<script src="map3d.js?v=20261213b"></script>
+<script src="pax.js?v=20261213b"></script>
 </body>
 </html>

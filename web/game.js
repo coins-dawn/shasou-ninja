@@ -479,6 +479,13 @@ function renderRank(el, list, me) {
 }
 
 // ---- 画面の割り付け ----
+// PC の並び（横持ちで高さ 420 以上）。きょり・スコアは左上、ボタンは右上
+function pcLayout() { const w = cv.clientWidth, h = cv.clientHeight; return !(h > w * 1.05) && h >= 420; }
+// 3D の地図を消す（PC だけ。右上のボタン）。次に開いたときも同じに
+let MAP_OFF = false;
+try { MAP_OFF = localStorage.getItem('shasou-ninja-map') === 'off'; } catch (e) {}
+// オート実行（出発の前に押しておくと、出発からオート）
+let AUTO_WANT = false;
 function resize() {
   document.body.classList.toggle('narrow', window.innerWidth < 760 || window.innerHeight > window.innerWidth * 1.05);
   DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -493,7 +500,7 @@ function resize() {
   const hudEl = document.getElementById('hud');
   const hb = document.getElementById('hudBtns');
   // 低い横画面（スマホの横持ち）は、きょり・ボタンの欄を右の欄の上に 1 行で（地図に場所を回す）
-  const pc = !portrait && H >= 420;
+  const pc = pcLayout();
   if (hudEl && hb) {
     hudEl.classList.toggle('pc', pc); hb.classList.toggle('pc', pc);
     const home = pc ? hudEl.parentNode : hudEl;
@@ -531,7 +538,8 @@ function resize() {
   });
   const SW2 = { x0: X(1.06), x1: LW + 6, y0: SW.y0, y1: SW.y1 };  // ドアの向こうも 0.88〜1.06 は壁
   SCN.SW = SW; SCN.DR = DR; SCN.dwin = dwin; SCN.SW2 = SW2;
-  SCN.visR = portrait ? LW : DR.x1 + 4; // 見えている右はし（その右は地図の下）
+  const mapOff = MAP_OFF && pcLayout();
+  SCN.visR = portrait || mapOff ? LW : DR.x1 + 4; // 見えている右はし（その右は地図の下。地図を消したら右はしまで）
   SCN.floorY = Y(0.885);
   // 外の景色: 芯の側窓の幅（芯の 0〜0.445）で約 52m 見える。地面は側窓の下のふち
   KL = (0.445 * cw) / 52;
@@ -545,12 +553,13 @@ function resize() {
   if (mp) mp.classList.toggle('portrait', portrait);
   const hud = hudEl;
   if (mp && portrait) {
+    mp.classList.remove('off');
     if (hud) Object.assign(hud.style, { left: '0px', top: '0px', width: `${W}px`, maxWidth: '' });
     const top = hudH + sh;
     Object.assign(mp.style, { left: '0px', top: `${top}px`, width: `${W}px`, height: `${Math.max(80, H - top)}px` });
     window.dispatchEvent(new Event('insetresize'));
   } else if (mp) {
-    const mx = Math.round(SCN.visR * k);
+    const mx = Math.round((DR.x1 + 4) * k); // 地図の左はし（地図を消しても、ボタンの位置は同じ）
     // 横持ちは上・下・右を少しあけて、地図の後ろに車内（ドアの向こうの壁・窓）を見せる
     const m = Math.max(8, Math.min(20, Math.round(H * 0.028)));
     const col = { x: mx, y: m, w: W - mx - m, h: H - 2 * m };
@@ -569,6 +578,7 @@ function resize() {
     }
     const r = { x: col.x, y: top, w: col.w, h: Math.max(80, col.y + col.h - top) };
     Object.assign(mp.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+    mp.classList.toggle('off', mapOff);
     window.dispatchEvent(new Event('insetresize'));
   }
   // 車内の案内画面（行き先の看板）は出さない
@@ -1755,8 +1765,12 @@ function updateHud() {
   // 数字が伸びて欄が 2 行になったら（または戻ったら）、並べ直す
   if (hb && hb.offsetHeight !== (updateHud.h || 0)) { const first = !updateHud.h; updateHud.h = hb.offsetHeight; if (!first) setTimeout(resize, 0); }
   const mn = document.getElementById('main'); // ボタンの見え方（PC ではボタンの欄が #hud の外にあるので、#main につける）
-  if (mn) { mn.classList.toggle('playing', G.state === 'play'); mn.classList.toggle('paused', !!paused); mn.classList.toggle('auto', !!G.auto); }
-  hudSet('autoLabel', G.auto ? 'オート実行中' : 'オート実行');
+  const playing = G.state === 'play';
+  if (mn) { mn.classList.toggle('playing', playing); mn.classList.toggle('paused', !!paused); mn.classList.toggle('auto', playing ? !!G.auto : AUTO_WANT); mn.classList.toggle('mapoff', MAP_OFF); }
+  const pb = document.getElementById('pauseBtn');
+  if (pb && pb.disabled === playing) pb.disabled = !playing; // ストップは出発してから
+  hudSet('autoLabel', playing && G.auto ? 'オート実行中' : 'オート実行');
+  hudSet('mapLabel', MAP_OFF ? '地図 OFF' : '地図 ON');
   updateLcd();
 }
 
@@ -2105,6 +2119,7 @@ window.addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === '
 const startFrom = 0; // 出発はいつも始発駅から（駅は選ばない）
 const begin = () => {
   paused = false; newGame(startFrom); say(`${SC.sts[startFrom].name} → ${SC.dest}`);
+  if (AUTO_WANT) setAuto(true); // 出発の前にオート実行を押していたら、出発からオート
   // 開始券（ランキングに送るときに要る）。遊んでいるあいだに届けばよい
   const g = G;
   if (RANK_OK) Rank.ticket().then((t) => { g.ticket = t; });
@@ -2116,7 +2131,17 @@ const toTitle = () => {
   document.body.classList.add('menu'); // せまい画面では左の欄（メニュー）を出す
 };
 $('pauseBtn').onclick = (e) => { e.stopPropagation(); setPause(!paused); };
-$('autoBtn').onclick = (e) => { e.stopPropagation(); if (!paused) setAuto(!G.auto); };
+$('autoBtn').onclick = (e) => {
+  e.stopPropagation(); if (paused) return;
+  AUTO_WANT = !(G && G.state === 'play' ? G.auto : AUTO_WANT);
+  if (G && G.state === 'play') setAuto(AUTO_WANT); else updateHud();
+};
+$('mapBtn').onclick = (e) => {
+  e.stopPropagation();
+  MAP_OFF = !MAP_OFF;
+  try { localStorage.setItem('shasou-ninja-map', MAP_OFF ? 'off' : 'on'); } catch (er) {}
+  resize(); updateHud();
+};
 $('start').onclick = () => {
   for (const id of ['pause', 'over', 'rank', 'about']) $(id).classList.remove('show');
   document.body.classList.remove('menu');

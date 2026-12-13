@@ -246,6 +246,7 @@ async function start() {
     }
 
     function tick() {
+      if (document.getElementById('map').classList.contains('off')) { requestAnimationFrame(tick); return; } // 地図を消しているあいだは動かさない
       const st = window.trainState && window.trainState();
       if (!infoDone) applyInfo();
       if (st) updateWarn(st);

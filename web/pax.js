@@ -816,9 +816,10 @@ function paxSlots() {
   const stands = [];
   const left = STRAPS.filter((t) => t.x < X(0.445)), right = STRAPS.filter((t) => t.x > X(0.88));
   left.filter((t, i) => (left.length - 1 - i) % 2 === 0).forEach((t) => { if (t.x > 0.15 * u) stands.push({ x: t.x, grabY: grab(t) }); });
-  right.filter((t, i) => i % 2 === 0).forEach((t) => { if (t.x < visR - 0.3 * u) stands.push({ x: t.x, grabY: grab(t) }); });
   const dw = S.DR.x1 - S.DR.x0;
   stands.push({ x: Math.round(S.DR.x0 + dw * 0.27), grabY: 0, door: true }, { x: Math.round(S.DR.x0 + dw * 0.73), grabY: 0, door: true });
+  // 右（地図の下）は最後に。地図を出し入れすると数が変わるので、ほかの場所の番号がずれないように
+  right.filter((t, i) => i % 2 === 0).forEach((t) => { if (t.x < visR - 0.3 * u) stands.push({ x: t.x, grabY: grab(t) }); });
   return { u, fl, seatH: (fl - seatTop) / u, seats, bench, stands, W: visR };
 }
 
@@ -866,8 +867,10 @@ function pickSeats(sl, n, seed) {
 }
 
 function slotX(sl, p) {
-  if (p.mode === 'sit') return sl.seats[p.slot];
+  const off = sl.W + 2 * sl.u; // 地図を出して見えなくなった場所（地図の下）
+  if (p.mode === 'sit') return sl.seats[p.slot] ?? off;
   const st = sl.stands[p.slot];
+  if (!st) return off;
   return st.grabY && p.L.kind !== 'kid' ? st.x - Math.round(0.2 * sl.u * p.L.scale) : st.x;
 }
 
@@ -941,6 +944,7 @@ window.paxStation = function (idx) {
     if (p.state !== 'rise' || p.mode !== 'sit' || p.handed) continue;
     p.handed = true;
     const sx = sl.seats[p.slot];
+    if (sx === undefined) continue;
     let q = null, qd = 0.8 * sl.u;
     for (const r of PAX) if (r.mode === 'stand' && r.state === 'in' && r.nextSeat === undefined && Math.abs(slotX(sl, r) - sx) < qd) { qd = Math.abs(slotX(sl, r) - sx); q = r; }
     if (q) { q.nextSeat = p.slot; q.seatWait = 0.9 + Math.max(0, -p.t); }
