@@ -378,7 +378,8 @@ function faceFront(pt, L, hd, o) {
   pt.dot(cx, Math.round(cy + ry * 0.36), tones(L.skin).sh); // 鼻（右下に影）
   const my = Math.round(cy + ry * 0.58), mw = 2 * Math.max(1, Math.round(rx * 0.11));
   if (L.mask) {
-    const mx0 = Math.round(cx - rx * 0.72), mx1 = Math.round(cx + rx * 0.72) - 1, my0 = Math.round(cy + ry * 0.3), my1 = Math.round(cy + ry * 0.86);
+    const mx0 = Math.round(cx - rx * 0.72), mx1 = Math.round(cx + rx * 0.72) - 1, my1 = Math.round(cy + ry * 0.86);
+    const my0 = Math.min(my1 - 2, Math.max(Math.round(cy + ry * 0.3), ey + eh + 1)); // 目（閉じた目・下を見る目は下の段）にかからないよう、目の 1 段下から
     for (let y = my0; y <= my1; y++) {
       const ins = y === my0 || y === my1 ? 1 : 0;
       pt.dot(mx0 + ins, y, y > my1 - 1 ? '#c9d0db' : '#f2f4f7', mx1 - mx0 + 1 - ins * 2, 1);
@@ -470,8 +471,9 @@ function drawHeadSide(pt, L, hd, o = {}) {
     pt.dot(Math.round(cx - prx * 0.1), gy0 + 1, gc, g0 - Math.round(cx - prx * 0.1), 1); // つる
   }
   if (L.mask) {
-    for (let y = Math.round(cy + pry * 0.3); y <= Math.round(cy + pry * 0.86); y++) pt.dot(Math.round(cx + prx * 0.3), y, '#f2f4f7', Math.round(prx * 0.78), 1);
-    pt.dot(Math.round(cx - prx * 0.1), Math.round(cy + pry * 0.35), '#e6e9ee', Math.round(prx * 0.4), 1);
+    const my1 = Math.round(cy + pry * 0.86), my0 = Math.min(my1 - 2, Math.max(Math.round(cy + pry * 0.3), ey + eh + 1)); // 目にかからないよう、目の 1 段下から
+    for (let y = my0; y <= my1; y++) pt.dot(Math.round(cx + prx * 0.3), y, '#f2f4f7', Math.round(prx * 0.78), 1);
+    pt.dot(Math.round(cx - prx * 0.1), Math.max(my0, Math.round(cy + pry * 0.35)), '#e6e9ee', Math.round(prx * 0.4), 1); // 耳にかけるひも
   } else if (o.surprise) { const mw = Math.max(2, Math.round(prx * 0.16)); pt.dot(Math.round(cx + prx * 0.62), Math.round(cy + pry * 0.5), '#6e2a28', mw, mw + 1); } // 口を「お」の形に
   else pt.dot(Math.round(cx + prx * 0.68), Math.round(cy + pry * 0.58), '#a2473f', Math.max(2, Math.round(prx * 0.14)), 1);
   if (L.blush && !L.mask) pt.dot(Math.round(cx + prx * 0.3), Math.round(cy + pry * 0.4), '#f4a8a0', Math.max(2, Math.round(prx * 0.24)), 1);
