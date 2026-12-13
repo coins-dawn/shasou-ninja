@@ -491,6 +491,15 @@ function resize() {
   const trainW = portrait ? W : Math.round(W * 0.7);
   // 縦持ち（スマホ）: 上から きょり・ボタンの欄 → 車内の場面 → 3D の地図（題名の帯は HTML の側）。案内画面は出さない
   const hudEl = document.getElementById('hud');
+  const hb = document.getElementById('hudBtns');
+  // 低い横画面（スマホの横持ち）は、きょり・ボタンの欄を右の欄の上に 1 行で（地図に場所を回す）
+  const pc = !portrait && H >= 420;
+  if (hudEl && hb) {
+    hudEl.classList.toggle('pc', pc); hb.classList.toggle('pc', pc);
+    const home = pc ? hudEl.parentNode : hudEl;
+    if (hb.parentNode !== home) home.appendChild(hb);
+    if (!pc) Object.assign(hb.style, { left: '', top: '', width: '' });
+  }
   if (hudEl) { hudEl.classList.toggle('portrait', portrait); hudEl.classList.toggle('two', portrait && W < 340); if (portrait) hudEl.style.width = `${W}px`; }
   const hudH = portrait && hudEl ? (hudEl.offsetHeight || 44) : 0;
   // 車内と地図を同じ高さに（きょり・ボタンの欄をはさんで半分ずつ）
@@ -534,45 +543,37 @@ function resize() {
   // 3D の地図: 横持ちはドアの右ぜんぶ、縦持ちは場面の下
   const mp = document.getElementById('map');
   if (mp) mp.classList.toggle('portrait', portrait);
+  const hud = hudEl;
   if (mp && portrait) {
-    const hud = document.getElementById('hud');
-    if (hud) Object.assign(hud.style, { left: '0px', top: '0px', width: `${W}px` });
+    if (hud) Object.assign(hud.style, { left: '0px', top: '0px', width: `${W}px`, maxWidth: '' });
     const top = hudH + sh;
     Object.assign(mp.style, { left: '0px', top: `${top}px`, width: `${W}px`, height: `${Math.max(80, H - top)}px` });
-    const lc2 = document.getElementById('lcd');
-    if (lc2) lc2.classList.remove('show');
     window.dispatchEvent(new Event('insetresize'));
   } else if (mp) {
     const mx = Math.round(SCN.visR * k);
     // 横持ちは上・下・右を少しあけて、地図の後ろに車内（ドアの向こうの壁・窓）を見せる
     const m = Math.max(8, Math.min(20, Math.round(H * 0.028)));
-    const col = portrait ? { x: 0, y: sh, w: W, h: H - sh } : { x: mx, y: m, w: W - mx - m, h: H - 2 * m };
-    // 上は車内の案内画面、下は地図
-    // 低い横画面（スマホの横持ち）は案内画面を省いて、地図に場所を回す
-    const noLcd = H < 420;
-    const lh = noLcd ? -Math.max(6, Math.round(m * 0.6)) : Math.round(Math.max(150, Math.min(col.h * 0.4, col.w * 0.82)));
-    const gap = portrait ? 0 : Math.max(6, Math.round(m * 0.6));
-    // きょり・時速などの欄は、案内画面と地図のあいだ（地図に重ねない）
-    const hud = document.getElementById('hud');
-    let hh = 0;
-    if (hud) {
-      Object.assign(hud.style, { left: `${col.x}px`, top: `${col.y + lh + gap}px`, width: `${col.w}px` });
-      hud.classList.toggle('portrait', portrait);
+    const col = { x: mx, y: m, w: W - mx - m, h: H - 2 * m };
+    const gap = Math.max(6, Math.round(m * 0.6));
+    let top = col.y;
+    if (pc) {
+      // PC: きょり・スコア・時速・駅は左上（題名の右）、オート実行・ストップは右上、その下はぜんぶ地図
+      if (hud) Object.assign(hud.style, { left: `${m}px`, top: `${m}px`, width: '', maxWidth: `${Math.max(200, col.x - 2 * m)}px` });
+      if (hud) hud.classList.remove('two', 'portrait');
+      if (hb) { Object.assign(hb.style, { left: `${col.x}px`, top: `${col.y}px`, width: `${col.w}px` }); top += hb.offsetHeight + gap; }
+    } else if (hud) {
+      Object.assign(hud.style, { left: `${col.x}px`, top: `${col.y}px`, width: `${col.w}px`, maxWidth: '' });
+      hud.classList.remove('portrait');
       hud.classList.toggle('two', col.w < 380); // 欄がせまいときは、ボタンを 2 行めに
-      hh = hud.offsetHeight;
+      top += hud.offsetHeight + gap;
     }
-    const top = col.y + lh + gap + hh + gap;
     const r = { x: col.x, y: top, w: col.w, h: Math.max(80, col.y + col.h - top) };
     Object.assign(mp.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
-    mp.classList.toggle('portrait', portrait);
-    const lc2 = document.getElementById('lcd');
-    if (lc2) {
-      Object.assign(lc2.style, { left: `${col.x}px`, top: `${col.y}px`, width: `${col.w}px`, height: `${lh}px`, fontSize: `${Math.max(9, Math.min(lh / 18, col.w / 24))}px` });
-      lc2.classList.toggle('portrait', portrait); lc2.classList.toggle('show', !noLcd);
-      LCD.key = '';
-    }
     window.dispatchEvent(new Event('insetresize'));
   }
+  // 車内の案内画面（行き先の看板）は出さない
+  const lc0 = document.getElementById('lcd');
+  if (lc0) lc0.classList.remove('show');
   buildInterior();
   layoutEvent(false); // 遊んでいる途中に画面が変わったら記録に残す
 }
@@ -1753,7 +1754,8 @@ function updateHud() {
   const hb = document.getElementById('hud');
   // 数字が伸びて欄が 2 行になったら（または戻ったら）、並べ直す
   if (hb && hb.offsetHeight !== (updateHud.h || 0)) { const first = !updateHud.h; updateHud.h = hb.offsetHeight; if (!first) setTimeout(resize, 0); }
-  if (hb) { hb.classList.toggle('playing', G.state === 'play'); hb.classList.toggle('paused', !!paused); hb.classList.toggle('auto', !!G.auto); }
+  const mn = document.getElementById('main'); // ボタンの見え方（PC ではボタンの欄が #hud の外にあるので、#main につける）
+  if (mn) { mn.classList.toggle('playing', G.state === 'play'); mn.classList.toggle('paused', !!paused); mn.classList.toggle('auto', !!G.auto); }
   hudSet('autoLabel', G.auto ? 'オート実行中' : 'オート実行');
   updateLcd();
 }
@@ -1772,7 +1774,7 @@ function lcdMinutes(i0) { // いまの位置から、駅 i0, i0+1, ... までの
 }
 function updateLcd() {
   const el = document.getElementById('lcd');
-  if (!el || !SC || !G) return;
+  if (!el || !SC || !G || !el.classList.contains('show')) return;
   const st = SC.sts, sp = trainSpeed(G.S), b = sp.next, ib = st.indexOf(b);
   const atSt = G.dwell > 0 || (G.state === 'title' && Math.abs(G.S - sp.prev.s) < 30);
   const cur = atSt ? (G.dwell > 0 ? st.indexOf(b) : st.indexOf(sp.prev)) : -1;
@@ -2069,11 +2071,6 @@ async function main() {
     '地図: 国土地理院 地理院タイル（淡色地図）',
     '文字: DotGothic16（SIL OFL）',
   ].map((t) => `<li>${t}</li>`).join('') + '</ul>';
-  $('startSt').innerHTML = SC.sts.slice(0, -1).map((s, i) => `<option value="${i}">${s.name}</option>`).join('');
-  $('startSt').onchange = () => { // 乗る駅を変えたら、窓の外・忍者・地図もその駅へ
-    startFrom = +$('startSt').value || 0;
-    newGame(startFrom); G.state = 'title';
-  };
 
   // 左の欄の設定
   const sync = () => {
@@ -2105,7 +2102,7 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp') release(); });
 
-let startFrom = 0;
+const startFrom = 0; // 出発はいつも始発駅から（駅は選ばない）
 const begin = () => {
   paused = false; newGame(startFrom); say(`${SC.sts[startFrom].name} → ${SC.dest}`);
   // 開始券（ランキングに送るときに要る）。遊んでいるあいだに届けばよい
@@ -2121,7 +2118,6 @@ const toTitle = () => {
 $('pauseBtn').onclick = (e) => { e.stopPropagation(); setPause(!paused); };
 $('autoBtn').onclick = (e) => { e.stopPropagation(); if (!paused) setAuto(!G.auto); };
 $('start').onclick = () => {
-  startFrom = +$('startSt').value || 0;
   for (const id of ['pause', 'over', 'rank', 'about']) $(id).classList.remove('show');
   document.body.classList.remove('menu');
   begin();
@@ -2160,8 +2156,8 @@ $('showRank').onclick = async () => {
   renderRank($('rankList'), await Rank.list(), null);
 };
 $('closeRank').onclick = () => { $('rank').classList.remove('show'); if (paused) $('pause').classList.add('show'); };
-// せまい画面の上の帯: 題名を押すと読みこみ直し、三本線でランキング・このサービスについて
-$('titleH').onclick = () => { if (document.body.classList.contains('narrow')) location.reload(); };
+// 題名を押すと読みこみ直し（PC・スマホとも）。せまい画面は三本線でランキング・このサービスについて
+$('titleH').onclick = () => location.reload();
 const hmenu = (open) => { $('hmenu').classList.toggle('open', open); $('hamb').setAttribute('aria-expanded', String(open)); };
 $('hamb').onclick = (e) => { e.stopPropagation(); hmenu(!$('hmenu').classList.contains('open')); };
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#hmenu, #hamb')) hmenu(false); });

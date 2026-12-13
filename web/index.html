@@ -21,7 +21,7 @@
   #side { flex:0 0 clamp(210px, 19vw, 280px); background:#000; color:var(--fg); display:flex; flex-direction:column; gap:12px;
     padding:16px 16px 10px; box-sizing:border-box; overflow-y:auto; z-index:40; }
   #side h1 { font-size:clamp(19px, 1.8vw, 26px); line-height:1.1; margin:0; font-weight:400; letter-spacing:.06em; }
-  #side h1#titleH { display:flex; align-items:center; gap:.3em; }
+  #side h1#titleH { display:flex; align-items:center; gap:.3em; cursor:pointer; }
   /* 題名の右（2 行ぶんの高さ）で走る忍者 */
   #titleH .tt { white-space:nowrap; flex:0 0 auto; }
   #titleH .tt2 { color:var(--accent); } /* 「車窓ニンジャ」だけ色を変える */
@@ -141,9 +141,16 @@
   #hud .unit { font-size:12px; color:var(--muted); margin-left:2px; }
   #hud .btns { display:flex; gap:6px; flex:0 0 auto; margin-left:auto; }
   #pauseBtn, #autoBtn { pointer-events:auto; display:flex; visibility:hidden; align-items:center; gap:6px; font-size:12px; padding:6px 8px; background:#4a4360; color:#fff; flex:0 0 auto; white-space:nowrap; }
-  #hud.playing #pauseBtn, #hud.playing #autoBtn { visibility:visible; }
-  #hud.auto #autoBtn { background:#5fd38a; color:#14301f; }
-  #hud.paused #pauseBtn { background:var(--accent); color:#211d2c; }
+  #main.playing #pauseBtn, #main.playing #autoBtn { visibility:visible; }
+  #main.auto #autoBtn { background:#5fd38a; color:#14301f; }
+  #main.paused #pauseBtn { background:var(--accent); color:#211d2c; }
+  /* PC: きょり・スコア・時速・駅は左上（題名の右）、オート実行・ストップは右上（地図の上） */
+  #hud.pc { gap:4px 22px; padding:6px 16px; }
+  #hud.pc .stat { flex:0 0 auto; }
+  #hud.pc b { font-size:clamp(18px, 1.7vw, 26px); }
+  #hud.pc small { font-size:12px; }
+  #hudBtns.pc { position:absolute; z-index:10; display:flex; gap:8px; justify-content:flex-end; margin:0; pointer-events:none; }
+  #hudBtns.pc button { font-size:14px; padding:8px 12px; box-shadow:inset -3px -3px 0 rgba(0,0,0,.25), inset 3px 3px 0 rgba(255,255,255,.35), 4px 5px 0 rgba(20,18,30,.35); }
   #pauseBtn .bars { display:inline-block; width:10px; height:12px; border-left:3px solid currentColor; border-right:3px solid currentColor; box-sizing:border-box; }
   #map.warn { animation:warnEdge .5s steps(2) infinite; }
   @keyframes warnEdge { 0% { border-color:#f0503c; box-shadow:4px 5px 0 rgba(20,18,30,.35), inset 0 0 0 4px #f0503c; } 100% { border-color:#2a2a30; } }
@@ -192,7 +199,6 @@
     <p class="howto">屋根から屋根へ飛び移って、電車についていこう。<br>タップ／スペース: ジャンプ（長押しで高く・空中でもう1回）</p>
     <div class="opts">
       <label>路線<select id="lineSel"><option value="liner">日暮里・舎人ライナー</option></select></label>
-      <label>出発駅<select id="startSt"></select></label>
       <label>ニンジャの大きさ<select id="sizeSel"><option value="L">大</option><option value="M">中</option><option value="S" selected>小</option></select></label>
       <label>難易度<select id="diffSel"><option value="easy" selected>やさしい</option><option value="hard">むずかしい（風呂敷なし）</option></select></label>
       <label>混雑度<select id="crowdSel"><option value="low">すかすか</option><option value="grow" selected>少しずつ混む</option><option value="high">こみこみ</option></select></label>
@@ -217,7 +223,7 @@
       <div class="stat"><small>スコア</small><b><span id="hPts">0</span><span class="unit">点</span></b></div>
       <div class="stat"><small>時速</small><b><span id="hKmh">0</span><span class="unit">km</span></b></div>
       <div class="stat"><small>駅</small><b><span id="hSt">0</span><span class="unit">駅</span></b></div>
-      <div class="btns"><button id="autoBtn"><span id="autoLabel">オート実行</span></button><button id="pauseBtn"><span class="bars"></span><span>ストップ</span></button></div>
+      <div class="btns" id="hudBtns"><button id="autoBtn"><span id="autoLabel">オート実行</span></button><button id="pauseBtn"><span class="bars"></span><span>ストップ</span></button></div>
     </div>
     <div id="map"><div class="legend"><span><i style="background:#ffd23f"></i>乗れる屋根</span><span><i style="background:#ff8a1f"></i>いまいる屋根</span></div></div>
   </div>
@@ -245,7 +251,7 @@
 <div class="panel" id="pause">
   <h1>一時停止</h1>
   <p style="color:var(--muted);font-size:13px">P キー／Esc でも止めたり、再開したりできます。</p>
-  <div class="row"><button id="resume">つづける</button><button class="sub" id="toTitle">駅をえらびなおす</button></div>
+  <div class="row"><button id="resume">つづける</button><button class="sub" id="toTitle">やめる</button></div>
 </div>
 
 <div class="panel" id="over">
@@ -257,7 +263,7 @@
   <div class="row" id="nameRow"><input id="name" maxlength="10" placeholder="なまえ（10 文字まで）" autocomplete="nickname"><button id="save">記録する</button></div>
   <h2>ランキング</h2>
   <ol id="rankOver"></ol>
-  <div class="row"><button id="retry">もう一回</button><button class="sub" id="overTitle">駅をえらぶ</button></div>
+  <div class="row"><button id="retry">もう一回</button><button class="sub" id="overTitle">設定をかえる</button></div>
 </div>
 
 <div class="panel" id="rank">
@@ -267,9 +273,9 @@
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="core.js?v=20261129b"></script>
-<script src="game.js?v=20261129b"></script>
-<script src="map3d.js?v=20261129b"></script>
-<script src="pax.js?v=20261129b"></script>
+<script src="core.js?v=20261213a"></script>
+<script src="game.js?v=20261213a"></script>
+<script src="map3d.js?v=20261213a"></script>
+<script src="pax.js?v=20261213a"></script>
 </body>
 </html>
