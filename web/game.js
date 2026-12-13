@@ -347,12 +347,12 @@ function describe(b) {
 }
 
 // ---- 状態（動きは core.js。ここでは見た目の分を足す） ----
-function newGame(from = 0) {
+function newGame(from = 0, keepPax = false) {
   startGame(from, { diff: OPTS.diff, crowd: OPTS.crowd });
   G.opts = { ...OPTS };
   G.ev = []; // 押した・離した記録（ランキングのサーバーで計算しなおす）
   layoutEvent(true);
-  if (window.paxReset) window.paxReset(from);
+  if (window.paxReset) window.paxReset(from, keepPax);
   if (SCN && KL) G.camUp = Math.max(0, G.y + 5 - (SCN.gY - SCN.SW.y0) / KL + 1); // 高い屋根なら、はじめからカメラを上げておく
   // カメラはふだん一番下に固定。出発の屋根にいるあいだだけ、忍者が見えるよう上げておく（ほかの屋根に降りたら下ろす）
   G.camHold = G.camUp > 0; G.startBid = G.bid; G.startY = G.y;
@@ -2091,12 +2091,12 @@ async function main() {
     OPTS.size = $('sizeSel').value; OPTS.diff = $('diffSel').value; OPTS.crowd = $('crowdSel').value; OPTS.cam = $('camSel').value;
     const m = optMult(OPTS);
     $('multNote').textContent = m > 1 ? `ポイント ×${m}` : 'ポイント ×1（きょり）';
-    if (!G || G.state !== 'play') { newGame(startFrom); G.state = 'title'; } // 遊んでいないときは、その設定で見せる
+    if (!G || G.state !== 'play') toStart(); // 遊んでいないときは、その設定で見せる
   };
   for (const id of ['sizeSel', 'diffSel', 'crowdSel', 'camSel']) $(id).onchange = sync;
 
   resize();
-  newGame(); G.state = 'title';
+  toStart();
   sync();
   document.body.classList.add('menu');
   requestAnimationFrame(frame);
@@ -2117,8 +2117,12 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp') release(); });
 
 const startFrom = 0; // 出発はいつも始発駅から（駅は選ばない）
+// 出発前の画面: 始発駅で、その設定の車内を見せる（ここで見えた乗客のまま出発する）
+function toStart() { newGame(startFrom); G.state = 'title'; G.titleFresh = true; }
 const begin = () => {
-  paused = false; newGame(startFrom); say(`${SC.sts[startFrom].name} → ${SC.dest}`);
+  // 出発前の画面（同じ駅・同じ設定）から出るときは、見えていた乗客のまま出発する
+  const keep = !!G && G.state === 'title' && !!G.titleFresh;
+  paused = false; newGame(startFrom, keep); say(`${SC.sts[startFrom].name} → ${SC.dest}`);
   if (AUTO_WANT) setAuto(true); // 出発の前にオート実行を押していたら、出発からオート
   // 開始券（ランキングに送るときに要る）。遊んでいるあいだに届けばよい
   const g = G;
@@ -2127,7 +2131,7 @@ const begin = () => {
 const toTitle = () => {
   paused = false;
   for (const id of ['pause', 'over', 'rank', 'about']) $(id).classList.remove('show');
-  if (G) G.state = 'title';
+  if (G) toStart(); // 出発前の画面（始発駅）にもどす
   document.body.classList.add('menu'); // せまい画面では左の欄（メニュー）を出す
 };
 $('pauseBtn').onclick = (e) => { e.stopPropagation(); setPause(!paused); };
@@ -2140,7 +2144,9 @@ $('mapBtn').onclick = (e) => {
   e.stopPropagation();
   MAP_OFF = !MAP_OFF;
   try { localStorage.setItem('shasou-ninja-map', MAP_OFF ? 'off' : 'on'); } catch (er) {}
-  resize(); updateHud();
+  resize();
+  if (G && G.state === 'title') toStart(); // 出発前なら、見えるようになった座席にも乗客を
+  updateHud();
 };
 $('start').onclick = () => {
   for (const id of ['pause', 'over', 'rank', 'about']) $(id).classList.remove('show');

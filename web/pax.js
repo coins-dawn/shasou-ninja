@@ -956,7 +956,8 @@ window.paxStation = function (idx) {
 };
 
 // 出発するとき: 乗った駅では車内は空
-window.paxReset = function (from) {
+window.paxReset = function (from, keep) {
+  if (keep && PAX_FROM === (from || 0)) return; // 出発前に見えていた乗客のまま
   PAX = []; PAX_FROM = from || 0; PAX_SEED = Math.floor(Math.random() * 1e6);
   // こみこみ: 乗った駅から、もう 6 割ほど乗っている（座っている人・立っている人）
   if (window.OPTS && window.OPTS.crowd === 'high' && SCN && STRAPS.length) {
