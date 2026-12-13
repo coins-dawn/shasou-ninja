@@ -1,4 +1,5 @@
-// 2D の路線図（PC の右の欄の上半分）: 北が上の平面の地図に路線全体と駅を出し、電車のアイコンだけを走らせる（忍者は出さない）。
+// 2D の路線図（PC の右の欄の上半分）: 北が上の平面の地図で、電車のアイコンだけを走らせる（忍者は出さない）。
+// 寄せた地図で電車を追いかける（欄の上から下までが、ひと駅ぶん＝約 800m）。
 // 下地は国土地理院の淡色地図、線路は OSM、駅は GTFS。MapLibre GL
 'use strict';
 (function () {
@@ -37,7 +38,12 @@ async function start2d() {
   });
   // 駅名を右に出すぶん、右を広くあける
   function pad() { const h = el.clientHeight || 300; return { top: Math.min(22, h * 0.07), bottom: Math.min(44, h * 0.14), left: 24, right: 110 }; } // 下は出典の表示ぶん広く
-  const refit = () => { map.resize(); map.fitBounds(bounds, { padding: pad(), duration: 0 }); };
+  // 欄の高さで SPAN m 見える大きさ（駅の間は 490〜1,030m、平均 800m）
+  const SPAN = 800, LAT = 35.77;
+  const zoomFor = () => Math.log2(40075016.686 * Math.cos(LAT * Math.PI / 180) * Math.max(100, el.clientHeight) / (512 * SPAN));
+  let follow = null; // 電車の位置（読みこんだら追いかける）
+  const place = () => { if (follow) map.jumpTo({ center: follow, zoom: zoomFor(), padding: { left: 0, top: 0, bottom: 0, right: Math.round(el.clientWidth * 0.3) } }); };
+  const refit = () => { map.resize(); if (follow) place(); else map.fitBounds(bounds, { padding: pad(), duration: 0 }); };
   window.addEventListener('insetresize', refit);
 
   // 線路沿いの点を距離で引く
@@ -53,12 +59,12 @@ async function start2d() {
     // 路線: 通ったところは灰色、この先は路線の色
     map.addSource('done', { type: 'geojson', data: line([]) });
     map.addSource('rest', { type: 'geojson', data: line(coords) });
-    map.addLayer({ id: 'rest-casing', type: 'line', source: 'rest', paint: { 'line-color': '#ffffff', 'line-width': 7 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
-    map.addLayer({ id: 'rest', type: 'line', source: 'rest', paint: { 'line-color': '#d6467f', 'line-width': 4 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
-    map.addLayer({ id: 'done', type: 'line', source: 'done', paint: { 'line-color': '#9a97a3', 'line-width': 4 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+    map.addLayer({ id: 'rest-casing', type: 'line', source: 'rest', paint: { 'line-color': '#ffffff', 'line-width': 10 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+    map.addLayer({ id: 'rest', type: 'line', source: 'rest', paint: { 'line-color': '#d6467f', 'line-width': 6 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+    map.addLayer({ id: 'done', type: 'line', source: 'done', paint: { 'line-color': '#9a97a3', 'line-width': 6 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
     // 駅: 白い丸と、右に駅名
     map.addSource('st', { type: 'geojson', data: { type: 'FeatureCollection', features: m.stations.map(([name, lat, lon]) => ({ type: 'Feature', properties: { name }, geometry: { type: 'Point', coordinates: [lon, lat] } })) } });
-    map.addLayer({ id: 'st', type: 'circle', source: 'st', paint: { 'circle-radius': 4, 'circle-color': '#ffffff', 'circle-stroke-color': '#2a2a30', 'circle-stroke-width': 1.5 } });
+    map.addLayer({ id: 'st', type: 'circle', source: 'st', paint: { 'circle-radius': 7, 'circle-color': '#ffffff', 'circle-stroke-color': '#2a2a30', 'circle-stroke-width': 2 } });
     for (const [name, lat, lon] of m.stations) {
       const lab = document.createElement('div'); lab.className = 'st2d'; lab.textContent = name;
       new maplibregl.Marker({ element: lab, anchor: 'left', offset: [16, 0] }).setLngLat([lon, lat]).addTo(map);
@@ -75,6 +81,7 @@ async function start2d() {
       if (st && !el.classList.contains('off') && el.offsetParent !== null) {
         const { p, i } = at(st.S);
         train.setLngLat(p);
+        follow = p; place(); // 電車が欄の真ん中より少し左に来るよう追いかける（駅名は右に出るので）
         if (i !== lastI) { // 通ったところの線は、点が変わったときだけ引きなおす
           lastI = i;
           map.getSource('done').setData(line([...coords.slice(0, i + 1), p]));
