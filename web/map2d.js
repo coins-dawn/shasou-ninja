@@ -1,6 +1,6 @@
 // 2D の路線図（PC の右の欄の上半分）: 北が上の平面の地図で、電車のアイコンだけを走らせる（忍者は出さない）。
 // 寄せた地図で電車を追いかける（欄の上から下までが、ひと駅ぶん＝約 800m）。
-// 下地は国土地理院の淡色地図、線路は OSM、駅は GTFS。MapLibre GL
+// 下地は OpenFreeMap（positron、地名は日本語）、線路は OSM、駅は GTFS。MapLibre GL
 'use strict';
 (function () {
   let tries = 0;
@@ -21,18 +21,16 @@ async function start2d() {
   for (const [x, y] of coords) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
   const bounds = [[w, s], [e, n]];
 
+  // OpenFreeMap の positron。地名は日本語に（無ければ元の名前）
+  async function baseStyle() {
+    const st = await (await fetch('https://tiles.openfreemap.org/styles/positron')).json();
+    for (const l of st.layers) if (l.type === 'symbol' && l.layout && l.layout['text-field'])
+      l.layout = { ...l.layout, 'text-field': ['coalesce', ['get', 'name:ja'], ['get', 'name']] };
+    return st;
+  }
   const map = new maplibregl.Map({
     container: 'map2d',
-    style: {
-      version: 8,
-      sources: {
-        pale: {
-          type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 18,
-          attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">地理院タイル</a>',
-        },
-      },
-      layers: [{ id: 'pale', type: 'raster', source: 'pale', paint: { 'raster-saturation': -0.3, 'raster-opacity': 0.9 } }],
-    },
+    style: await baseStyle(),
     bounds, fitBoundsOptions: { padding: pad() },
     interactive: false, attributionControl: { compact: true },
   });
@@ -74,6 +72,8 @@ async function start2d() {
     tr.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2c-4 0-8 .5-8 4v9.5A3.5 3.5 0 0 0 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19a3.5 3.5 0 0 0 3.5-3.5V6c0-3.5-3.58-4-8-4M7.5 17A1.5 1.5 0 0 1 6 15.5A1.5 1.5 0 0 1 7.5 14A1.5 1.5 0 0 1 9 15.5A1.5 1.5 0 0 1 7.5 17m3.5-7H6V6h5zm2 0V6h5v4zm3.5 7a1.5 1.5 0 0 1-1.5-1.5a1.5 1.5 0 0 1 1.5-1.5a1.5 1.5 0 0 1 1.5 1.5a1.5 1.5 0 0 1-1.5 1.5"/></svg>';
     const train = new maplibregl.Marker({ element: tr }).setLngLat(coords[0]).addTo(map);
     refit();
+    // 出典（OpenFreeMap © OpenMapTiles…）は長いので、はじめは ⓘ だけにたたむ（押すと開く）
+    const at0 = el.querySelector('.maplibregl-ctrl-attrib'); if (at0) at0.classList.remove('maplibregl-compact-show');
 
     let lastI = -1;
     function tick() {

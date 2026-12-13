@@ -2091,7 +2091,7 @@ async function main() {
     `建物: 国土交通省 PLATEAU（${SC.sources.plateau.join('、')}）を加工して作成`,
     '駅・時刻表: 東京都交通局 GTFS（<a href="https://www.odpt.org/" target="_blank" rel="noopener">公共交通オープンデータセンター</a>経由、CC BY 4.0、2026-09-16 版）',
     '線路・川・公園・学校・お店: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors（ODbL）',
-    '地図: 国土地理院 地理院タイル（淡色地図）',
+    '地図: 国土地理院 地理院タイル（淡色地図、3D の地図）・<a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a>（© OpenMapTiles、2D の路線図）',
     '文字: DotGothic16（SIL OFL）',
   ].map((t) => `<li>${t}</li>`).join('') + '</ul>';
 
