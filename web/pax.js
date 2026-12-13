@@ -930,11 +930,12 @@ window.paxStation = function (idx) {
     : Math.round(sl.seats.length * (0.25 + 0.1 * prog));
   // 降りる人（座っていた人は立ち上がってから、画面の外へ歩いていく）
   const inCar = PAX.filter((p) => p.state === 'in');
-  const nOff = Math.min(inCar.length, Math.floor(inCar.length * 0.15 + hash(idx, 5, PAX_SEED) * 1.3));
+  // 1 駅で車内の 3 割ほどが降りる（平均 3 駅ほどで入れ替わる）。同じ人を 2 回選ばないよう、残りの人から選ぶ
+  const nOff = Math.min(inCar.length, Math.floor(inCar.length * 0.3 + hash(idx, 5, PAX_SEED)));
+  const pool = inCar.slice();
   for (let i = 0; i < nOff; i++) {
-    const p = inCar[Math.floor(hash(idx, i + 11, PAX_SEED) * inCar.length)];
-    if (p.state !== 'in') continue;
-    p.state = 'rise'; p.t = -0.5 * i;
+    const p = pool.splice(Math.floor(hash(idx, i + 11, PAX_SEED) * pool.length), 1)[0];
+    p.state = 'rise'; p.t = -0.35 * i;
     const toLeft = p.x < sl.W / 2 ? hash(idx, p.id) < 0.75 : hash(idx, p.id) < 0.25;
     p.dir = toLeft ? -1 : 1;
     p.tx = toLeft ? -0.8 * sl.u : sl.W + 0.8 * sl.u;
