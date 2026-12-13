@@ -505,7 +505,7 @@ function resize() {
     hudEl.classList.toggle('pc', pc); hb.classList.toggle('pc', pc);
     const home = pc ? hudEl.parentNode : hudEl;
     if (hb.parentNode !== home) home.appendChild(hb);
-    if (!pc) Object.assign(hb.style, { left: '', top: '', width: '' });
+    if (!pc) { Object.assign(hb.style, { left: '', top: '', width: '' }); for (const bt of hb.children) bt.style.height = ''; }
   }
   if (hudEl) { hudEl.classList.toggle('portrait', portrait); hudEl.classList.toggle('two', portrait && W < 340); if (portrait) hudEl.style.width = `${W}px`; }
   const hudH = portrait && hudEl ? (hudEl.offsetHeight || 44) : 0;
@@ -569,7 +569,12 @@ function resize() {
       // PC: きょり・スコア・時速・駅は左上（題名の右）、オート実行・ストップは右上、その下はぜんぶ地図
       if (hud) Object.assign(hud.style, { left: `${m}px`, top: `${m}px`, width: '', maxWidth: `${Math.max(200, col.x - 2 * m)}px` });
       if (hud) hud.classList.remove('two', 'portrait');
-      if (hb) { Object.assign(hb.style, { left: `${col.x}px`, top: `${col.y}px`, width: `${col.w}px` }); top += hb.offsetHeight + gap; }
+      if (hb) {
+        // ボタンの高さは、きょり・スコアの欄とそろえる（上のはしも同じ m）
+        const bh = hud ? hud.offsetHeight : 0;
+        for (const bt of hb.children) bt.style.height = bh ? `${bh}px` : '';
+        Object.assign(hb.style, { left: `${col.x}px`, top: `${col.y}px`, width: `${col.w}px` }); top += hb.offsetHeight + gap;
+      }
     } else if (hud) {
       Object.assign(hud.style, { left: `${col.x}px`, top: `${col.y}px`, width: `${col.w}px`, maxWidth: '' });
       hud.classList.remove('portrait');
